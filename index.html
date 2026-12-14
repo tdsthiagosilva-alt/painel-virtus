@@ -54,7 +54,7 @@ header p{margin:2px 0 0;opacity:.85}
 </style>
 <header><div class="wrap">
   <div><h1>Virtus 200 TSI</h1><p>Comfortline 2021</p></div>
-  <div class="odo"><div class="big" id="kmTop">— km</div><p>km no último abastecimento</p></div>
+  <div class="odo"><div class="big" id="kmTop">— km</div><p id="kmSub">km estimado</p></div>
   <button class="sair" id="sair" type="button">Sair</button>
 </div></header>
 
@@ -104,8 +104,8 @@ header p{margin:2px 0 0;opacity:.85}
 <section class="kpis">
   <div class="card kpi"><div class="mut">Consumo médio</div><div class="big" id="kCons">—</div><div class="mut" id="kConsS">precisa de 2 abastecimentos</div></div>
   <div class="card kpi"><div class="mut">Gasto no mês</div><div class="big" id="kMes">—</div><div class="mut" id="kMesS"></div></div>
-  <div class="card kpi"><div class="mut">Custo por km</div><div class="big" id="kCkm">—</div><div class="mut">só combustível</div></div>
-  <div class="card kpi"><div class="mut">Rodados no mês</div><div class="big" id="kKm">—</div><div class="mut">entre abastecimentos</div></div>
+  <div class="card kpi"><div class="mut">Rodados hoje</div><div class="big" id="kHoje">—</div><div class="mut">estimativa pelas viagens</div></div>
+  <div class="card kpi"><div class="mut">Rodados no mês</div><div class="big" id="kKm">—</div><div class="mut" id="kCkm">estimativa pelas viagens</div></div>
 </section>
 
 <style>
@@ -125,6 +125,16 @@ details{margin-top:16px}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 </style>
 <section class="two">
+  <div>
+  <div class="card" style="margin-bottom:16px">
+    <h2>Km do painel do carro</h2>
+    <p class="mut" id="oInfo" style="margin:0 0 10px">Informe o km que aparece no painel. Daqui pra frente o painel soma as viagens.</p>
+    <div class="grid2">
+      <div><label for="oKm">Km agora</label><input id="oKm" inputmode="numeric" placeholder="42080"></div>
+      <div style="display:flex;align-items:flex-end"><button class="pri" type="button" id="oSave" style="width:100%">Atualizar km</button></div>
+    </div>
+    <p class="err" id="oErr" role="alert"></p>
+  </div>
   <form class="card" id="fForm" novalidate>
     <h2>Registrar abastecimento</h2>
     <div class="grid2">
@@ -148,11 +158,15 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
       <p class="mut" style="font-size:14px">Confira o intervalo no manual ou no livrete de revisões do seu Virtus.</p>
     </details>
   </form>
+  </div>
   <div class="card">
     <h2>Abastecimentos</h2>
     <div class="scroll"><table class="stack"><thead><tr><th>Data</th><th class="n">Km</th><th class="n">Litros</th><th class="n">Total</th><th></th></tr></thead><tbody id="tBody"></tbody></table></div>
     <div class="empty" id="tEmpty">Nenhum abastecimento ainda. Registre o primeiro ao lado.</div>
     <p class="mut" id="dbState" style="font-size:14px;margin:8px 0 0"></p>
+    <h2 style="margin-top:24px">Últimas viagens</h2>
+    <ul class="hist" id="vList"></ul>
+    <div class="empty" id="vEmpty">Nenhuma viagem calculada ainda. Ela aparece depois que o carro for ligado e desligado com o atalho ativo.</div>
   </div>
 </section>
 </div>
@@ -170,7 +184,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtD=s=>{const p=String(s).split('-');return p.length===3?p[2]+'/'+p[1]:String(s)};
 $('fD').value=today();
 
-let senha=null,fills=[],cfg={rev:null,int:10000},busy=false;
+let senha=null,fills=[],cfg={rev:null,int:10000},busy=false,est={};
 
 async function api(params){
   const q=new URLSearchParams(Object.assign({senha},params));
@@ -181,19 +195,21 @@ async function api(params){
 
 function render(){
   const s=[...fills].sort((a,b)=>a.km-b.km);
-  const km=s.length?s[s.length-1].km:null;
+  const kmF=s.length?s[s.length-1].km:null;
+  const km=est.km!=null?est.km:kmF;
   $('kmTop').textContent=km!=null?km.toLocaleString('pt-BR')+' km':'— km';
+  $('kmSub').textContent=est.km!=null?'estimado · '+est.base.toLocaleString('pt-BR')+' km em '+est.quando+' + '+String(est.desde).replace('.',',')+' km rodados':'informe o km do painel do carro';
+  const kf=n=>n?String(n).replace('.',',')+' km':'0 km';
+  $('kHoje').textContent=kf(est.hoje);$('kKm').textContent=kf(est.mes);
   if(s.length>=2){
-    const dist=km-s[0].km,lit=s.slice(1).reduce((a,x)=>a+x.l,0),cost=s.slice(1).reduce((a,x)=>a+x.l*x.p,0);
+    const dist=kmF-s[0].km,lit=s.slice(1).reduce((a,x)=>a+x.l,0),cost=s.slice(1).reduce((a,x)=>a+x.l*x.p,0);
     $('kCons').textContent=lit?(dist/lit).toFixed(1).replace('.',',')+' km/l':'—';
     $('kConsS').textContent=s.length+' abastecimentos';
-    $('kCkm').textContent=dist?brl(cost/dist):'—';
-  }else{$('kCons').textContent='—';$('kConsS').textContent='precisa de 2 abastecimentos';$('kCkm').textContent='—'}
+    $('kCkm').textContent=dist?brl(cost/dist)+' por km de combustível':'estimativa pelas viagens';
+  }else{$('kCons').textContent='—';$('kConsS').textContent='precisa de 2 abastecimentos';$('kCkm').textContent='estimativa pelas viagens'}
   const ym=today().slice(0,7),mes=s.filter(x=>String(x.d).startsWith(ym));
   $('kMes').textContent=brl(mes.reduce((a,x)=>a+x.l*x.p,0));
   $('kMesS').textContent=mes.length+(mes.length===1?' abastecimento':' abastecimentos');
-  const idx=s.findIndex(x=>String(x.d).startsWith(ym));
-  $('kKm').textContent=idx>0?(km-s[idx-1].km).toLocaleString('pt-BR')+' km':(mes.length>1?(km-mes[0].km).toLocaleString('pt-BR')+' km':'—');
   const tb=$('tBody');tb.textContent='';
   s.slice().reverse().forEach(x=>{
     const tr=document.createElement('tr');
@@ -231,6 +247,19 @@ function showPark(list){
   });
 }
 
+function showTrips(list){
+  const u=$('vList');u.textContent='';
+  list.forEach(v=>{const li=document.createElement('li');const a=document.createElement('span');a.textContent=String(v.quando)+' · '+String(v.endereco||'').split(' - ').slice(0,2).join(' - ');const b=document.createElement('strong');b.textContent=String(v.km).replace('.',',')+' km';b.style.whiteSpace='nowrap';li.append(a,b);u.append(li)});
+  $('vEmpty').hidden=list.length>0;
+}
+$('oKm').addEventListener('input',()=>$('oErr').textContent='');
+$('oSave').addEventListener('click',async()=>{
+  const k=num($('oKm').value);
+  if(!(k>0)){$('oErr').textContent='Digite o km que aparece no painel.';return}
+  $('oErr').textContent='Salvando…';
+  try{const r=await api({acao:'odometro',km:k});if(r.erro)throw new Error(r.erro);$('oKm').value='';$('oErr').textContent='';await load(true)}
+  catch(e){$('oErr').textContent='Não foi possível salvar. Tente de novo.'}
+});
 async function load(quiet){
   if(!quiet)$('dbState').textContent='Carregando…';
   try{
@@ -239,6 +268,8 @@ async function load(quiet){
     if(d.erro)throw new Error(d.erro);
     fills=(d.abastecimentos||[]).map(x=>({id:String(x.id),km:+x.km,l:+x.l,p:+x.p,c:String(x.c||''),d:String(x.d||'')})).filter(x=>x.km>0);
     cfg={rev:d.revisao!=null?+d.revisao:null,int:+d.intervalo||10000};
+    est={km:d.km_estimado!=null?+d.km_estimado:null,base:+d.km_base||0,quando:String(d.km_base_quando||''),desde:+d.km_desde_base||0,hoje:+d.km_hoje||0,mes:+d.km_mes||0};
+    showTrips(d.viagens||[]);
     showPark(d.paradas||[]);render();
     $('dbState').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
     return true;
