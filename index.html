@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do Virtus</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a6cff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Virtus">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#0e1114);--card:light-dark(#ffffff,#171b20);--ink:light-dark(#12161b,#eef1f4);--mut:light-dark(#5a636e,#9aa4af);--line:light-dark(#dde1e6,#262c33);--acc:#0a6cff;--accs:light-dark(#e3eeff,#10233f);--ok:light-dark(#137a3e,#4cd38a);--warn:light-dark(#a35a00,#ffb347);--bad:light-dark(#b3261e,#ff6b62)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.mut{color:var(--mut)}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#login form{width:min(380px,100%)}
+#login h1{font-size:40px;margin-bottom:6px}
+#login[hidden]{display:none}
+.sair{background:transparent;border-color:rgba(255,255,255,.5);color:#fff;min-height:40px}
+</style>
+<div id="login"><form class="card" id="lForm">
+  <h1>Painel do Virtus</h1>
+  <p class="mut">Digite a senha para ver o painel.</p>
+  <input id="senha" type="password" placeholder="Senha" autocomplete="current-password" required>
+  <p class="err" id="lErr" role="alert"></p>
+  <button class="pri" type="submit" style="width:100%">Entrar</button>
+</form></div>
+<style>
+header{background:var(--acc);color:#fff}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:20px}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:2px 0 0;opacity:.85}
+.odo{text-align:right}
+.odo .big{font-size:clamp(32px,6vw,52px)}
+</style>
+<header><div class="wrap">
+  <div><h1>Virtus 200 TSI</h1><p>Comfortline 2021</p></div>
+  <div class="odo"><div class="big" id="kmTop">— km</div><p>km no último abastecimento</p></div>
+  <button class="sair" id="sair" type="button">Sair</button>
+</div></header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.park h2{font-size:clamp(28px,4vw,40px);margin:6px 0 8px}
+.tag{display:inline-block;background:var(--accs);color:var(--acc);border-radius:999px;padding:4px 12px;font-weight:600;font-size:14px}
+.park .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.park a.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;text-decoration:none}
+.hist{margin:16px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.hist li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hist li a{color:var(--acc);white-space:nowrap}
+.gauge{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.gauge svg{width:min(240px,70%);height:auto}
+.gauge .big{font-size:40px}
+</style>
+<div class="wrap">
+<section class="hero">
+  <div class="card park" aria-live="polite">
+    <span class="tag" id="parkTag">Onde estacionei</span>
+    <h2 id="parkAddr">Buscando o último registro…</h2>
+    <div class="mut" id="parkWhen"></div>
+    <div class="row">
+      <a class="btn" id="parkMap" href="#" target="_blank" rel="noopener" hidden>Abrir no mapa</a>
+      <button id="parkRefresh" type="button">Atualizar</button>
+    </div>
+    <ul class="hist" id="parkHist"></ul>
+  </div>
+  <div class="card gauge">
+    <svg viewBox="0 0 200 200" role="img" aria-labelledby="gTitle"><title id="gTitle">Progresso até a próxima revisão</title>
+      <circle cx="100" cy="100" r="80" fill="none" stroke="var(--line)" stroke-width="18"/>
+      <circle id="gArc" cx="100" cy="100" r="80" fill="none" stroke="var(--acc)" stroke-width="18" stroke-linecap="round" stroke-dasharray="0 503" transform="rotate(-90 100 100)"/>
+      <text id="gPct" x="100" y="108" text-anchor="middle" fill="currentColor" font-family="Barlow Condensed" font-weight="700" font-size="40">—</text>
+    </svg>
+    <div class="big" id="revLeft">—</div>
+    <div class="mut" id="revTxt">Próxima revisão</div>
+  </div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:16px}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi .big{font-size:clamp(28px,4vw,40px);margin-top:4px}
+.kpi .mut{font-size:14px}
+</style>
+<section class="kpis">
+  <div class="card kpi"><div class="mut">Consumo médio</div><div class="big" id="kCons">—</div><div class="mut" id="kConsS">precisa de 2 abastecimentos</div></div>
+  <div class="card kpi"><div class="mut">Gasto no mês</div><div class="big" id="kMes">—</div><div class="mut" id="kMesS"></div></div>
+  <div class="card kpi"><div class="mut">Custo por km</div><div class="big" id="kCkm">—</div><div class="mut">só combustível</div></div>
+  <div class="card kpi"><div class="mut">Rodados no mês</div><div class="big" id="kKm">—</div><div class="mut">entre abastecimentos</div></div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;margin:16px 0}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.two h2{font-size:28px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right}
+td button{min-height:40px;padding:0 10px;font-size:14px}
+.empty{padding:20px 0;color:var(--mut)}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+</style>
+<section class="two">
+  <form class="card" id="fForm" novalidate>
+    <h2>Registrar abastecimento</h2>
+    <div class="grid2">
+      <div><label for="fKm">Km no painel</label><input id="fKm" inputmode="numeric" placeholder="42080"></div>
+      <div><label for="fL">Litros</label><input id="fL" inputmode="decimal" placeholder="35,5"></div>
+      <div><label for="fP">R$ por litro</label><input id="fP" inputmode="decimal" placeholder="5,89"></div>
+      <div><label for="fC">Combustível</label><select id="fC"><option>Gasolina</option><option>Etanol</option></select></div>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label for="fD">Data</label><input id="fD" type="date"></div>
+      <div style="display:flex;align-items:flex-end"><button class="pri" type="submit" style="width:100%">Salvar</button></div>
+    </div>
+    <p class="err" id="fErr" role="alert"></p>
+    <details>
+      <summary>Ajustar revisão</summary>
+      <div class="grid2">
+        <div><label for="cRev">Km da última revisão</label><input id="cRev" inputmode="numeric" placeholder="40000"></div>
+        <div><label for="cInt">Intervalo (km)</label><input id="cInt" inputmode="numeric" placeholder="10000"></div>
+      </div>
+      <button type="button" id="cSave" style="margin-top:10px">Salvar revisão</button>
+      <p class="mut" style="font-size:14px">Confira o intervalo no manual ou no livrete de revisões do seu Virtus.</p>
+    </details>
+  </form>
+  <div class="card">
+    <h2>Abastecimentos</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Data</th><th class="n">Km</th><th class="n">Litros</th><th class="n">Total</th><th></th></tr></thead><tbody id="tBody"></tbody></table></div>
+    <div class="empty" id="tEmpty">Nenhum abastecimento ainda. Registre o primeiro ao lado.</div>
+    <p class="mut" id="dbState" style="font-size:14px;margin:8px 0 0"></p>
+  </div>
+</section>
+</div>
+
+<script>
+{
+const API='https://script.google.com/macros/s/AKfycbyfTtrKz7V54KIu6xQ5nCMurlxzvG5sY93lhL3bgGMV08ux1bN2ZqIqUZJXGBxIheby/exec';
+const KEY='virtus_senha';
+const store={get(){try{return localStorage.getItem(KEY)}catch(e){return null}},set(v){try{localStorage.setItem(KEY,v)}catch(e){}},del(){try{localStorage.removeItem(KEY)}catch(e){}}};
+const $=id=>document.getElementById(id);
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=s=>{const v=parseFloat(String(s).trim().replace(/\./g,'').replace(',','.'));return isFinite(v)?v:NaN};
+const dec=s=>{const t=String(s).trim();const v=parseFloat(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t);return isFinite(v)?v:NaN};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=s=>{const p=String(s).split('-');return p.length===3?p[2]+'/'+p[1]:String(s)};
+$('fD').value=today();
+
+let senha=null,fills=[],cfg={rev:null,int:10000},busy=false;
+
+async function api(params){
+  const q=new URLSearchParams(Object.assign({senha},params));
+  const r=await fetch(API+'?'+q.toString());
+  if(!r.ok)throw new Error('http');
+  return r.json();
+}
+
+function render(){
+  const s=[...fills].sort((a,b)=>a.km-b.km);
+  const km=s.length?s[s.length-1].km:null;
+  $('kmTop').textContent=km!=null?km.toLocaleString('pt-BR')+' km':'— km';
+  if(s.length>=2){
+    const dist=km-s[0].km,lit=s.slice(1).reduce((a,x)=>a+x.l,0),cost=s.slice(1).reduce((a,x)=>a+x.l*x.p,0);
+    $('kCons').textContent=lit?(dist/lit).toFixed(1).replace('.',',')+' km/l':'—';
+    $('kConsS').textContent=s.length+' abastecimentos';
+    $('kCkm').textContent=dist?brl(cost/dist):'—';
+  }else{$('kCons').textContent='—';$('kConsS').textContent='precisa de 2 abastecimentos';$('kCkm').textContent='—'}
+  const ym=today().slice(0,7),mes=s.filter(x=>String(x.d).startsWith(ym));
+  $('kMes').textContent=brl(mes.reduce((a,x)=>a+x.l*x.p,0));
+  $('kMesS').textContent=mes.length+(mes.length===1?' abastecimento':' abastecimentos');
+  const idx=s.findIndex(x=>String(x.d).startsWith(ym));
+  $('kKm').textContent=idx>0?(km-s[idx-1].km).toLocaleString('pt-BR')+' km':(mes.length>1?(km-mes[0].km).toLocaleString('pt-BR')+' km':'—');
+  const tb=$('tBody');tb.textContent='';
+  s.slice().reverse().forEach(x=>{
+    const tr=document.createElement('tr');
+    [[fmtD(x.d)+' · '+x.c,''],[x.km.toLocaleString('pt-BR'),'n'],[x.l.toFixed(1).replace('.',','),'n'],[brl(x.l*x.p),'n']].forEach(([t,c])=>{const td=document.createElement('td');td.textContent=t;if(c)td.className=c;tr.append(td)});
+    const td=document.createElement('td');td.className='n';const b=document.createElement('button');b.type='button';b.textContent='Apagar';b.setAttribute('aria-label','Apagar abastecimento de '+x.km+' km');b.addEventListener('click',()=>del(x.id,b));td.append(b);tr.append(td);tb.append(tr);
+  });
+  $('tEmpty').hidden=s.length>0;
+  const iv=cfg.int||10000;
+  if(cfg.rev!=null&&km!=null){
+    const done=Math.max(0,km-cfg.rev),pct=Math.min(1,done/iv),left=cfg.rev+iv-km;
+    $('gArc').setAttribute('stroke-dasharray',(pct*503).toFixed(1)+' 503');
+    $('gArc').setAttribute('stroke',left<=0?'var(--bad)':left<1000?'var(--warn)':'var(--acc)');
+    $('gPct').textContent=Math.round(pct*100)+'%';
+    $('revLeft').textContent=left>0?left.toLocaleString('pt-BR')+' km':'Revisão vencida';
+    $('revTxt').textContent='até a revisão dos '+(cfg.rev+iv).toLocaleString('pt-BR')+' km';
+  }else{
+    $('gArc').setAttribute('stroke-dasharray','0 503');$('gPct').textContent='—';$('revLeft').textContent='—';
+    $('revTxt').textContent=cfg.rev==null?'Informe o km da última revisão em "Ajustar revisão"':'Registre um abastecimento';
+  }
+  if(cfg.rev!=null&&document.activeElement!==$('cRev'))$('cRev').value=cfg.rev;
+  if(document.activeElement!==$('cInt'))$('cInt').value=iv;
+}
+
+function showPark(list){
+  const h=$('parkHist');h.textContent='';
+  if(!list.length){$('parkAddr').textContent='Nenhum registro ainda';$('parkWhen').textContent='O atalho grava aqui quando o iPhone se desconecta do CarPlay.';$('parkMap').hidden=true;return}
+  const last=list[list.length-1];
+  $('parkAddr').textContent=String(last.endereco||(last.lat+', '+last.lon));
+  $('parkWhen').textContent='Desligado em '+String(last.quando);
+  const link=String(last.link||'');
+  if(link.startsWith('https://')){$('parkMap').href=link;$('parkMap').hidden=false}else $('parkMap').hidden=true;
+  list.slice(0,-1).reverse().forEach(r=>{
+    const li=document.createElement('li');const a=document.createElement('span');a.textContent=String(r.quando)+' · '+String(r.endereco||'').split(' - ').slice(0,2).join(' - ');
+    li.append(a);const u=String(r.link||'');if(u.startsWith('https://')){const l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';l.textContent='Mapa';li.append(l)}h.append(li);
+  });
+}
+
+async function load(quiet){
+  if(!quiet)$('dbState').textContent='Carregando…';
+  try{
+    const d=await api({acao:'dados'});
+    if(d.erro==='senha'){store.del();showLogin('Senha incorreta.');return false}
+    if(d.erro)throw new Error(d.erro);
+    fills=(d.abastecimentos||[]).map(x=>({id:String(x.id),km:+x.km,l:+x.l,p:+x.p,c:String(x.c||''),d:String(x.d||'')})).filter(x=>x.km>0);
+    cfg={rev:d.revisao!=null?+d.revisao:null,int:+d.intervalo||10000};
+    showPark(d.paradas||[]);render();
+    $('dbState').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    return true;
+  }catch(e){$('dbState').textContent='Não foi possível carregar. Confira a internet e toque em Atualizar.';return null}
+}
+
+function showLogin(msg){$('login').hidden=false;$('lErr').textContent=msg||'';setTimeout(()=>$('senha').focus(),50)}
+$('lForm').addEventListener('submit',async e=>{
+  e.preventDefault();const v=$('senha').value.trim();
+  if(!v){$('lErr').textContent='Digite a senha.';return}
+  senha=v;$('lErr').textContent='Conferindo…';
+  const ok=await load();
+  if(ok){store.set(v);$('login').hidden=true}else if(ok===null){$('lErr').textContent='Sem conexão. Tente de novo.'}
+});
+$('senha').addEventListener('input',()=>$('lErr').textContent='');
+$('sair').addEventListener('click',()=>{store.del();senha=null;$('senha').value='';showLogin()});
+
+['fKm','fL','fP'].forEach(i=>$(i).addEventListener('input',()=>$('fErr').textContent=''));
+$('fForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(busy)return;
+  const k=num($('fKm').value),l=dec($('fL').value),p=dec($('fP').value),d=$('fD').value||today();
+  if(!(k>0)||!(l>0)||!(p>0)){$('fErr').textContent='Preencha km, litros e preço.';return}
+  if(fills.some(x=>x.km===k)){$('fErr').textContent='Já existe um abastecimento com esse km.';return}
+  busy=true;$('fErr').textContent='Salvando…';
+  try{const r=await api({acao:'abastecer',km:k,l,p,c:$('fC').value,d});
+    if(r.erro)throw new Error(r.erro);
+    ['fKm','fL','fP'].forEach(i=>$(i).value='');$('fD').value=today();$('fErr').textContent='';await load(true);
+  }catch(err){$('fErr').textContent='Não foi possível salvar. Tente de novo.'}
+  busy=false;
+});
+async function del(id,btn){
+  btn.disabled=true;btn.textContent='…';
+  try{const r=await api({acao:'apagar',id});if(r.erro)throw new Error(r.erro);await load(true)}
+  catch(e){$('dbState').textContent='Não foi possível apagar. Tente de novo.';btn.disabled=false;btn.textContent='Apagar'}
+}
+$('cSave').addEventListener('click',async()=>{
+  const r=num($('cRev').value),iv=num($('cInt').value)||10000;
+  if(!(r>=0)){$('fErr').textContent='Informe o km da última revisão.';return}
+  cfg={rev:r,int:iv};render();
+  try{const x=await api({acao:'revisao',rev:r,int:iv});if(x.erro)throw new Error(x.erro);$('fErr').textContent='Revisão salva.'}
+  catch(e){$('fErr').textContent='Não foi possível salvar a revisão.'}
+});
+$('parkRefresh').addEventListener('click',async()=>{$('parkRefresh').textContent='Atualizando…';await load();$('parkRefresh').textContent='Atualizar'});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&senha)load(true)});
+
+render();
+senha=store.get();
+if(senha){$('login').hidden=true;load()}else showLogin();
+}
+</script>
+</body>
+</html>
